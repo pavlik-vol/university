@@ -10,6 +10,11 @@ let run;
 let sourceVersion;
 let expiresAt;
 
+function renderServerVersion() {
+  const color = sourceVersion === '1' ? 'голубой' : 'розовый';
+  status.textContent = `CSS на сервере в этом опыте: v${sourceVersion} (${color}).`;
+}
+
 function reset() {
   run = crypto.randomUUID();
   sourceVersion = '1';
@@ -17,13 +22,13 @@ function reset() {
   results.replaceChildren();
   appliedCss.textContent = '';
   preview.textContent = 'Цвет CSS появится после запроса.';
-  status.textContent = 'Версия исходника: v1.';
+  renderServerVersion();
   renderRemaining();
 }
 
 function renderRemaining() {
   const seconds = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-  remaining.textContent = expiresAt ? (seconds ? `До истечения TTL: ${seconds} с.` : 'TTL истёк. Запроси CSS ещё раз.') : '';
+  remaining.textContent = expiresAt ? (seconds ? `Копия в кэше действует ещё ${seconds} с.` : 'Срок хранения копии истёк. Нажми «Загрузить CSS».') : '';
 }
 
 function endpoint(params) {
@@ -50,7 +55,7 @@ async function getCss(originOnly = false) {
     throw new Error('CSS-эксперимент доступен на Cloudflare Pages после развёртывания функции.');
   }
   const css = await response.text();
-  log(originOnly ? 'Прочитан исходник' : 'Запрошен CSS', result, `v${version}`, response.headers.get('CF-Ray'));
+  log(originOnly ? 'Проверили CSS на сервере' : 'Загрузили CSS', result, `v${version}`, response.headers.get('CF-Ray'));
   if (!originOnly) {
     appliedCss.textContent = css;
     preview.textContent = `Получен CSS v${version} · ${result}`;
@@ -65,7 +70,7 @@ async function purge() {
     throw new Error('Cloudflare не подтвердил очистку. Проверь адрес страницы.');
   }
   const { deleted } = await response.json();
-  log('Очистка записи', deleted ? 'Удалена' : 'Записи нет', '—', response.headers.get('CF-Ray'));
+  log('Очистили кэш', deleted ? 'Копия удалена' : 'Копии уже нет', '—', response.headers.get('CF-Ray'));
   await getCss();
 }
 
@@ -74,7 +79,7 @@ function action(id, handler) {
     buttons.forEach(button => { button.disabled = true; });
     try {
       await handler();
-      status.textContent = `Версия исходника: v${sourceVersion}.`;
+      renderServerVersion();
     } catch (error) {
       status.textContent = error.message;
     } finally {

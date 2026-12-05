@@ -20,14 +20,19 @@
 
     <section class="panel" aria-labelledby="experiment-title">
       <h2 id="experiment-title">Эксперимент</h2>
-      <p>Дважды получи CSS. Затем переключи исходник на версию 2 и снова запроси CSS через кэш. Проверь, какая версия пришла.</p>
+      <p>CSS задаёт цвет блока. В начале опыта на сервере выбрана голубая версия v1. Когда Cloudflare получает файл, он сохраняет копию в кэше на 60 секунд.</p>
+      <ol>
+        <li>Дважды нажми <b>«Загрузить CSS»</b>. Первый запрос сохранит v1 в кэше, второй получит эту копию.</li>
+        <li>Нажми <b>«Выбрать v2 на сервере»</b>. На сервере для этого опыта будет выбрана розовая версия v2. В кэше пока останется v1.</li>
+        <li>Снова нажми <b>«Загрузить CSS»</b> и сравни версию на сервере с версией в цветном блоке.</li>
+      </ol>
       <div class="controls">
-        <button type="button" id="load">Получить CSS</button>
-        <button type="button" id="switch">Переключить исходник на v2</button>
-        <button type="button" id="purge">Очистить кэш и получить CSS</button>
-        <button type="button" id="reset">Начать заново</button>
+        <button type="button" id="load">Загрузить CSS</button>
+        <button type="button" id="switch">Выбрать v2 на сервере</button>
+        <button type="button" id="purge">Очистить кэш и загрузить CSS</button>
+        <button type="button" id="reset">Начать опыт заново</button>
       </div>
-      <p id="status" role="status">Версия исходника: v1.</p>
+      <p id="status" role="status">CSS на сервере в этом опыте: v1 (голубой).</p>
       <div class="preview" id="preview">Цвет CSS появится после запроса.</div>
       <p class="remaining" id="remaining"></p>
     </section>
@@ -40,11 +45,12 @@
           <tbody id="results"></tbody>
         </table>
       </div>
-      <p>Для проверки TTL начни заново, получи v1, переключи исходник на v2 и дождись нуля на таймере. Следующий запрос сделай без очистки кэша.</p>
-      <p><code>X-Lab-Cache</code> отражает результат обращения к Cloudflare Cache API. <code>BYPASS</code> показывает прямое чтение выбранной версии. Запись хранится до 60 секунд в обслуживающем дата-центре, который указан в <code>CF-Ray</code>.</p>
+      <p><b>Чтобы увидеть v2 сразу</b>, нажми «Очистить кэш и загрузить CSS».</p>
+      <p><b>Чтобы проверить срок хранения (TTL)</b>, начни опыт заново, загрузи v1 и выбери v2 на сервере. Дождись, пока истечёт таймер, и нажми «Загрузить CSS».</p>
+      <p><code>HIT</code> — взяли копию из кэша. <code>MISS</code> — копии в кэше не было, поэтому взяли файл с сервера. <code>BYPASS</code> — прочитали файл с сервера в обход кэша. Эти статусы передаются в заголовке <code>X-Lab-Cache</code>, а дата-центр указан в <code>CF-Ray</code>.</p>
     </section>
 
-    <p>Архив исходников · <a href="archive/v1.css">версия 1</a> · <a href="archive/v2.css">версия 2</a></p>
+    <p>Файлы CSS · <a href="archive/v1.css">v1 (голубой)</a> · <a href="archive/v2.css">v2 (розовый)</a></p>
     <noscript><p>Для управления опытом включи JavaScript.</p></noscript>
   </main>
 </body>

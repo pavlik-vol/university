@@ -90,7 +90,7 @@ for index, page in enumerate([*PAGES, LAB_PAGE]):
 </header>
 <section class="article-body" aria-labelledby="cache-test">
   <h2 id="cache-test">Лабораторная 2.2. Кэширование CSS</h2>
-  <p>Проверьте, какую версию CSS отдаёт Cloudflare после изменения исходника, истечения TTL и очистки кэша.</p>
+  <p>Проверьте, какую версию CSS отдаёт Cloudflare после смены файла на сервере, истечения срока хранения (TTL) и очистки кэша.</p>
   <a class="button primary lab-launch" href="https://university-7bm.pages.dev/cache-lab/">Открыть стенд на Cloudflare <span aria-hidden="true">↗</span></a>
 </section>'''
     else:
