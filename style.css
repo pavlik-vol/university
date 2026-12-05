@@ -13,3 +13,9 @@
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}.card:hover{transform:none}}
 body:not(.js) .search-open,body:not(.js) .menu-toggle,body:not(.js) .scene-controls{display:none}
 @media(max-width:700px){body:not(.js) .sidebar{position:static;transform:none;width:100%;box-shadow:none;max-height:none}body:not(.js) .sidebar nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body:not(.js) .sidebar nav>.nav-item{grid-column:1/-1}body:not(.js) .sidebar-bottom{display:none}}
+
+.article-body .lab-launch {
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+}

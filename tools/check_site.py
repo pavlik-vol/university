@@ -65,7 +65,8 @@ css=(ROOT/'style.css').read_text()
 for url in re.findall(r'url\([\'\"]?([^\)\'\"]+)',css):
     if not urlsplit(url).scheme and not (ROOT/url).is_file(): errors.append(f'CSS missing asset: {url}')
 search=json.loads((ROOT/'search-index.json').read_text())
-guide_pages = {str(p.relative_to(ROOT)) for p in pages} - {'cache-lab/index.html'}
+lab_pages = {'lab-tests/index.html', 'cache-lab/index.html'}
+guide_pages = {str(p.relative_to(ROOT)) for p in pages} - lab_pages
 if len(search)!=len(guide_pages) or {p['path'] for p in search}!=guide_pages: errors.append('Search index does not match guide pages')
 assert len(guide_pages)==15,f'Expected 15 guide pages, found {len(guide_pages)}'
 if errors: raise SystemExit('\n'.join(errors))

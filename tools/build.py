@@ -16,6 +16,12 @@ NAV = [
     ('СОЗДАНИЕ ИГРЫ', [10, 11, 12]),
     ('ПРОЕКТ', [13, 14]),
 ]
+LAB_PAGE = {
+    'path': 'lab-tests/index.html',
+    'title': 'Тесты лабораторных работ',
+    'short': 'Тесты лабораторных работ',
+    'intro': 'Интерактивные стенды для экспериментов с сайтом и CDN.',
+}
 
 
 def relative(current, target):
@@ -59,11 +65,14 @@ def homepage(current):
 
 SEARCH = [dict(title=p['title'], path=p['path'], group=p['group'], text=re.sub('<[^>]+>', ' ', p['intro'] + ' ' + ' '.join(s[1] for s in p['sections'])).replace('{scene}', 'интерактивное превью сцены')) for p in PAGES]
 
-for index, page in enumerate(PAGES):
+for index, page in enumerate([*PAGES, LAB_PAGE]):
     current = page['path']
     root = '../' * (len(Path(current).parts) - 1)
     link = lambda target: relative(current, target)
+    is_lab = current == LAB_PAGE['path']
     sidebar = f'<a class="nav-item {"active" if index == 0 else ""}" href="{link("index.html")}" {"aria-current=\"page\"" if index == 0 else ""}><span class="nav-symbol">◫</span>Обзор документации</a>'
+    lab_active = ' class="nav-item active" aria-current="page"' if is_lab else ' class="nav-item"'
+    sidebar += f'<a{lab_active} href="{link(LAB_PAGE["path"])}"><span class="nav-symbol" aria-hidden="true">⌁</span>{LAB_PAGE["title"]}</a>'
     for group, indices in NAV:
         sidebar += f'<div class="nav-group"><p>{group}</p>'
         for i in indices:
@@ -74,6 +83,16 @@ for index, page in enumerate(PAGES):
     toc = ''
     if index == 0:
         body = homepage(current)
+    elif is_lab:
+        body = f'''<header class="article-header">
+  <h1>{page['title']}</h1>
+  <p>{page['intro']}</p>
+</header>
+<section class="article-body" aria-labelledby="cache-test">
+  <h2 id="cache-test">Лабораторная 2.2. Кэширование CSS</h2>
+  <p>Проверьте, какую версию CSS отдаёт Cloudflare после изменения исходника, истечения TTL и очистки кэша.</p>
+  <a class="button primary lab-launch" href="https://university-7bm.pages.dev/cache-lab/">Открыть стенд на Cloudflare <span aria-hidden="true">↗</span></a>
+</section>'''
     else:
         sections = ''
         for n, (title, content) in enumerate(page['sections'], 1):
@@ -117,4 +136,4 @@ for index, page in enumerate(PAGES):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(document, encoding='utf-8')
 (ROOT / 'search-index.json').write_text(json.dumps(SEARCH, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-print(f'Generated {len(PAGES)} HTML pages and search-index.json')
+print(f'Generated {len(PAGES)} guide pages, the lab tests page and search-index.json')
