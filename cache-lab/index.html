@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кэширование CSS · Лабораторная 2.2</title>
+  <link rel="stylesheet" href="layout.css">
+  <script defer src="experiment.js"></script>
+</head>
+<body>
+  <main>
+    <a class="home" href="../index.html">← UE5 Field Guide</a>
+    <h1>Кэширование CSS</h1>
+    <p class="lead">Лабораторная 2.2. Как TTL и очистка кэша влияют на версию файла, которую получает браузер.</p>
+
+    <section class="panel" aria-labelledby="experiment-title">
+      <h2 id="experiment-title">Эксперимент</h2>
+      <p>Дважды получи CSS. Затем переключи исходник на версию 2 и снова запроси CSS через кэш. Проверь, какая версия пришла.</p>
+      <div class="controls">
+        <button type="button" id="load">Получить CSS</button>
+        <button type="button" id="switch">Переключить исходник на v2</button>
+        <button type="button" id="purge">Очистить кэш и получить CSS</button>
+        <button type="button" id="reset">Начать заново</button>
+      </div>
+      <p id="status" role="status">Версия исходника: v1.</p>
+      <div class="preview" id="preview">Цвет CSS появится после запроса.</div>
+      <p class="remaining" id="remaining"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="log-title">
+      <h2 id="log-title">Результаты запросов</h2>
+      <div class="table-wrap" role="region" aria-labelledby="log-title" tabindex="0">
+        <table>
+          <thead><tr><th>Время</th><th>Действие</th><th>Ответ</th><th>CSS</th><th>Дата-центр</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <p>Для проверки TTL начни заново, получи v1, переключи исходник на v2 и дождись нуля на таймере. Следующий запрос сделай без очистки кэша.</p>
+      <p><code>X-Lab-Cache</code> отражает результат обращения к Cloudflare Cache API. <code>BYPASS</code> показывает прямое чтение выбранной версии. Запись хранится до 60 секунд в обслуживающем дата-центре, который указан в <code>CF-Ray</code>.</p>
+    </section>
+
+    <p>Архив исходников · <a href="archive/v1.css">версия 1</a> · <a href="archive/v2.css">версия 2</a></p>
+    <noscript><p>Для управления опытом включи JavaScript.</p></noscript>
+  </main>
+</body>
+</html>
