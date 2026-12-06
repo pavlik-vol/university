@@ -2,7 +2,18 @@
 # Installs only the university lab API on the user's Debian 12 VPS.
 set -Eeuo pipefail
 
-readonly LAB33_IPV4='72.4.65.125'
+if [[ $# -ne 1 || ! $1 =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+  printf 'Usage: bash setup-vps.sh PUBLIC_IPV4\n' >&2
+  exit 2
+fi
+readonly LAB33_IPV4="$1"
+IFS=. read -r -a LAB33_OCTETS <<< "$LAB33_IPV4"
+for LAB33_OCTET in "${LAB33_OCTETS[@]}"; do
+  if (( 10#$LAB33_OCTET > 255 )); then
+    printf 'Invalid IPv4 address.\n' >&2
+    exit 2
+  fi
+done
 readonly LAB33_ORIGIN='origin.pavlick.dpdns.org'
 readonly LAB33_PROXY='api.pavlick.dpdns.org'
 readonly LAB33_DIR='/opt/university-lab33'
@@ -12,8 +23,8 @@ readonly LAB33_LINK='/etc/nginx/sites-enabled/university-lab33.conf'
 readonly LAB33_ACME='/var/www/university-lab33-acme'
 readonly LAB33_CERT='/etc/letsencrypt/live/university-lab33'
 readonly LAB33_MARKER='# Managed by university lab 3.3'
-readonly LAB33_SOURCE='https://raw.githubusercontent.com/pavlik-vol/university/081acd9b8c697e961688a4ae9996b39cd056da7c/lab33-origin/server.mjs'
-readonly LAB33_SHA='453e1942bcd6cc2f4d66508f5486c0f3faae35065e430b5c2e1303912224cb57'
+readonly LAB33_SOURCE='https://raw.githubusercontent.com/pavlik-vol/university/41d12bcceaea5ec0e8b9dfc97e0fc1a55931c1db/lab33-origin/server.mjs'
+readonly LAB33_SHA='2382775d32dd8b5fcd3ab833decb4e74a92835f45419980cfc8833918c616c38'
 LAB33_TEMP=''
 trap 'if [[ -n "$LAB33_TEMP" ]]; then rm -f -- "$LAB33_TEMP"; fi' EXIT
 trap 'printf "\nОшибка на строке %s. Другие контейнеры и порт 443 не изменялись.\n" "$LINENO" >&2' ERR
@@ -25,6 +36,8 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null || fail 'Docker не найден. Ничего не установлено.'
 docker info >/dev/null 2>&1 || fail 'Docker не отвечает. Его перезапуск не выполняется.'
 command -v ss >/dev/null || fail 'Не найдена команда ss для проверки портов.'
+# Record IDs only, never inspect VPN environment variables or credentials.
+mapfile -t LAB33_EXISTING_IDS < <(docker ps --format '{{.ID}} {{.Names}}' | awk '$2 != "university-lab33-api" && $2 != "lab33-port-check" {print $1}')
 
 for LAB33_HOST in "$LAB33_ORIGIN" "$LAB33_PROXY"; do
   if ! getent ahostsv4 "$LAB33_HOST" | awk '{print $1}' | grep -Fxq "$LAB33_IPV4"; then
@@ -40,6 +53,7 @@ if [[ -e "$LAB33_LINK" || -L "$LAB33_LINK" ]]; then
 fi
 if docker container inspect "$LAB33_CONTAINER" >/dev/null 2>&1; then
   [[ $(docker inspect --format '{{ index .Config.Labels "university.lab" }}' "$LAB33_CONTAINER") == 3.3 ]] || fail "Имя контейнера $LAB33_CONTAINER уже занято. Контейнер не изменён."
+  [[ $(docker inspect --format '{{.HostConfig.NetworkMode}}' "$LAB33_CONTAINER") == host ]] || fail 'Существующий контейнер API использует другой сетевой режим. Он не изменён.'
 fi
 for LAB33_PORT in 80 8443; do
   LAB33_LISTEN=$(ss -H -ltnp "sport = :$LAB33_PORT")
@@ -73,7 +87,7 @@ if ! docker container inspect "$LAB33_CONTAINER" >/dev/null 2>&1; then
     --label university.lab=3.3 --restart unless-stopped \
     --memory 128m --pids-limit 64 --user node --read-only \
     --cap-drop ALL --security-opt no-new-privileges:true \
-    -p 127.0.0.1:3100:3000 -v "$LAB33_DIR:/app:ro" \
+    --network host -e HOST=127.0.0.1 -e PORT=3100 -v "$LAB33_DIR:/app:ro" \
     node:22-alpine node /app/server.mjs
 elif [[ $(docker inspect --format '{{.State.Running}}' "$LAB33_CONTAINER") != true ]]; then
   docker start "$LAB33_CONTAINER"
@@ -151,4 +165,9 @@ curl --fail --silent --show-error --max-time 10 \
   --resolve "$LAB33_ORIGIN:8443:127.0.0.1" "https://$LAB33_ORIGIN:8443/api/time"
 printf '\n\nГотово. Проверка с вашего компьютера:\nhttps://%s:8443/api/time\nhttps://%s:8443/api/time\n' "$LAB33_ORIGIN" "$LAB33_PROXY"
 printf 'Пока оставьте обе записи DNS only. Оранжевое облако включим только для api после проверки.\n'
-printf 'Конфигурация порта 443, MTProto и правила firewall не изменялись.\n'
+printf 'Port 443, VPN containers and firewall policies were not reconfigured.\n'
+
+for LAB33_ID in "${LAB33_EXISTING_IDS[@]}"; do
+  [[ $(docker inspect --format '{{.State.Running}}' "$LAB33_ID") == true ]] || fail "Ранее работавший контейнер $LAB33_ID сейчас остановлен. Скрипт его не останавливал; проверьте состояние."
+done
+printf 'Existing containers still running: %s. Docker routing/firewall rules were not changed.\n' "${#LAB33_EXISTING_IDS[@]}"
