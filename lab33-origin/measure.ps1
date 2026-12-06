@@ -77,6 +77,12 @@ function Invoke-Lab33Request {
         throw "$Route returned a missing or repeated request_id."
     }
     $lab33SeenIds[[string]$body.request_id] = $true
+    # Do not turn inconsistent curl milestones into a negative physical duration.
+    $tcpDerivationValid = ([double]$meta.time_connect -ge [double]$meta.time_namelookup)
+    $tcpMs = $null
+    if ($tcpDerivationValid) {
+        $tcpMs = [Math]::Round(1000 * ([double]$meta.time_connect - [double]$meta.time_namelookup), 3)
+    }
     $record = [PSCustomObject][ordered]@{
         timestamp_utc = [DateTime]::UtcNow.ToString('o')
         phase = $Phase; round = $Round; route = $Route; url = $url
@@ -84,7 +90,7 @@ function Invoke-Lab33Request {
         http_version = [string]$meta.http_version
         dns_ms = [Math]::Round(1000 * [double]$meta.time_namelookup, 3)
         connect_ms = [Math]::Round(1000 * [double]$meta.time_connect, 3)
-        tcp_ms = [Math]::Round(1000 * ([double]$meta.time_connect - [double]$meta.time_namelookup), 3)
+        tcp_ms = $tcpMs; tcp_derivation_valid = $tcpDerivationValid
         tls_ms = [Math]::Round(1000 * ([double]$meta.time_appconnect - [double]$meta.time_connect), 3)
         ttfb_ms = [Math]::Round(1000 * [double]$meta.time_starttransfer, 3)
         total_ms = [Math]::Round(1000 * [double]$meta.time_total, 3)
@@ -145,7 +151,7 @@ foreach ($route in @('direct', 'cloudflare')) {
     $selected = @($lab33Rows | Where-Object { $_.phase -eq 'measure' -and $_.route -eq $route })
     $metrics = [ordered]@{ samples = $selected.Count }
     foreach ($metric in @('dns_ms', 'connect_ms', 'tcp_ms', 'tls_ms', 'ttfb_ms', 'total_ms', 'server_processing_ms')) {
-        $values = @($selected | ForEach-Object { $_.$metric })
+        $values = @($selected | ForEach-Object { $_.$metric } | Where-Object { $null -ne $_ })
         $metrics[$metric] = Get-Lab33Stats $values
     }
     $metrics['protocols'] = @($selected | ForEach-Object { $_.http_version } | Select-Object -Unique)

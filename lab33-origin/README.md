@@ -81,7 +81,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$HOME\Downloads\lab33.p
 Рядом со скриптом сохраняются `lab33-ДАТА-requests.csv` и `lab33-ДАТА-summary.json`. JSON содержит отдельный флаг complete; при ошибке остаётся частичная сводка с текстом причины. Прогрев исключён из средней, медианы и p95.
 
 - `connect_ms` соответствует curl time_connect: время от начала до завершения TCP-соединения, включая поиск DNS.
-- `dns_ms` - поиск DNS; `tcp_ms` - разность time_connect и time_namelookup.
+- `dns_ms` - поиск DNS; `tcp_ms` - разность time_connect и time_namelookup только при непротиворечивых временных отметках. Если разность отрицательна, поле остаётся пустым, tcp_derivation_valid=false и эта строка исключается из TCP-статистики. Исходные dns_ms и connect_ms сохраняются.
 - `tls_ms` - разность time_appconnect и time_connect.
 - `ttfb_ms` - time_starttransfer, включая DNS, TCP, TLS и ожидание сервера.
 - `total_ms` - полное время curl; `server_processing_ms` - измеренная приложением задержка.
