@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from './server.mjs';
+import { createApp, startApp } from './server.mjs';
 
 const app = createApp();
 await new Promise(resolve => app.listen(0, '127.0.0.1', resolve));
@@ -33,5 +33,21 @@ test('API waits, does not cache, and returns a fresh response for each request',
     assert.equal((await fetch(base + '/api/time', { method: 'POST' })).status, 405);
   } finally {
     await new Promise(resolve => app.close(resolve));
+  }
+});
+
+test('VPS startup binds to loopback when requested', async () => {
+  const server = startApp({ host: '127.0.0.1', port: 0 });
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
+    });
+    const address = server.address();
+    assert.equal(address.address, '127.0.0.1');
+    const health = await fetch(`http://127.0.0.1:${address.port}/healthz`);
+    assert.equal(health.status, 200);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
   }
 });

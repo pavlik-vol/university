@@ -73,8 +73,12 @@ export function createApp() {
   });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+export function startApp({ host = process.env.HOST || '0.0.0.0', port = Number(process.env.PORT || 3000) } = {}) {
   const server = createApp();
-  const port = Number(process.env.PORT || 3000);
-  server.listen(port, '0.0.0.0', () => console.log(`Lab 3.3 API listening on port ${port}`));
+  server.listen(port, host, () => console.log(`Lab 3.3 API listening on ${host}:${server.address().port}`));
+  return server;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  startApp();
 }
